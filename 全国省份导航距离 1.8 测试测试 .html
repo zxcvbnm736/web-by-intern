@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>全国城市里程与油费查询</title>
+  <!-- ECharts（地图渲染） -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <!-- 各省地图数据 -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/beijing.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/tianjin.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/shanghai.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/chongqing.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/hebei.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/shanxi.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/liaoning.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/jilin.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/heilongjiang.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/jiangsu.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/zhejiang.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/anhui.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/fujian.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/jiangxi.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/shandong.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/henan.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/hubei.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/hunan.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/guangdong.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/hainan.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/sichuan.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/guizhou.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/yunnan.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/shanxi1.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/gansu.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/ningxia.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/guangxi.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/neimenggu.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/xizang.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/xinjiang.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/province/qinghai.js"></script>
+  <!-- 高德地图JavaScript API -->
+  <script type="text/javascript" src="https://webapi.amap.com/maps?v=1.4.15&key=1d817b81f59bc85880336bf6600925dd"></script>
+  <!-- 高德地图路线规划插件 -->
+  <script type="text/javascript" src="https://webapi.amap.com/ui/1.0/main.js?v=1.0.11"></script>
+  <style>
+    /* 页面布局 */
+    .container {
+      display: flex;
+      padding: 20px;
+      gap: 20px;
+      height: auto; /* 取消100vh，允许容器高度自适应 */
+      min-height: 100vh; /* 保留最小视口高度 */
+      box-sizing: border-box;
+    }
+    
+    /* 自定义弹出框样式 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      backdrop-filter: blur(5px);
+    }
+    
+    .modal {
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      animation: modalFadeIn 0.3s ease;
+    }
+    
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .modal h3 {
+      margin: 0 0 20px 0;
+      color: #333;
+      font-size: 18px;
+      text-align: center;
+    }
+    
+    .modal .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .modal label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .modal input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      box-sizing: border-box;
+      transition: border-color 0.3s ease;
+    }
+    
+    .modal input:focus {
+      outline: none;
+      border-color: #007bff;
+      box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
+    }
+    
+    .modal .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    
+    .modal button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .modal .btn-primary {
+      background-color: #007bff;
+      color: white;
+    }
+    
+    .modal .btn-primary:hover {
+      background-color: #0056b3;
+    }
+    
+    .modal .btn-secondary {
+      background-color: #6c757d;
+      color: white;
+    }
+    
+    .modal .btn-secondary:hover {
+      background-color: #545b62;
+    }
+
+    /* 左侧切换列 */
+    .province-switch {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;/* 卡片间距 */
+      width: 280px;/* 固定宽度 */
+      height: 900px;/* 固定高度 */
+      overflow-y: auto;/* 超出部分滚动 */
+      flex-shrink: 0;/* 防止被压缩 */
+    }
+
+    /* 毛玻璃效果方框 */
+    .province-card {
+      background: rgba(38, 100, 235, 0.315);/* 背景色 */
+      backdrop-filter: blur(10px);/* 模糊 */
+      -webkit-backdrop-filter: blur(10px);/* 模糊 */
+      border-radius: 12px;/* 圆角 */
+      padding: 25px;/* 内边距 */
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center; /* 垂直居中内容，使省份名字标签居中到方框的中间 */
+    }
+
+    /* 悬停放大效果 */
+    .province-card:hover {
+      background: rgba(26, 230, 104, 0.315);/* 背景色 */
+      transform: scale(1.02);
+      box-shadow: 0 15px 55px rgb(189, 255, 34);/* 加强阴影 */
+    }
+
+    .province-card h3 {
+      margin: 0 0 10px 0;/* 标题下边距 */
+      text-align: center;
+      color: #333;
+    }
+
+    .small-map {
+      width: 100%;/* 宽度自适应 */
+      height: 200px;/* 固定高度 */
+      border-radius: 8px;/* 圆角 */
+    }
+
+    /* 主地图容器 */
+    #map-container {
+      min-width: 800px;
+      height: 700px;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2), 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    /* 重置按钮样式 */
+    #reset-map-btn {
+      position: absolute;
+      bottom: 15px;
+      left: 15px;
+      padding: 10px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      color: rgb(29, 6, 6);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      z-index: 9999; /* 提高z-index确保在最上层 */
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      transition: all 0.3s ease; /* 平滑过渡 */
+      backdrop-filter: blur(5px);
+    }
+
+    #reset-map-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+
+    #reset-map-btn:active {
+      transform: translateY(0);
+    }
+
+    #result {
+      text-align: center;
+      font-size: 20px;
+      margin-top: 20px;
+      color: #333;
+      padding: 10px;
+    }
+
+    /* 货车车型选择板块样式 - 毛玻璃 */
+    #truck-selection {
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      height: fit-content;
+    }
+
+    #truck-selection h4 {
+      margin: 0 0 10px 0;
+      color: #333;
+    }
+
+    #truck-type {
+      padding: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      width: 100%;
+      margin-bottom: 15px;
+    }
+
+    #truck-info {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      align-items: center;
+    }
+
+    #truck-image {
+      width: 100%;
+      max-width: 250px;
+      height: auto;
+      object-fit: cover;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    #truck-specs p {
+      margin: 5px 0;
+      color: #333;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    #truck-specs span {
+      font-weight: bold;
+      color: #007bff;
+    }
+
+    /* 背景设置板块样式 */
+    #background-settings {
+      width: 100%;
+    }
+
+    #background-settings h4 {
+      margin: 0 0 10px 0;
+      color: #333;
+    }
+
+    #background-file {
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    #apply-background, #reset-background {
+      cursor: pointer;
+    }
+
+    /* 页面背景设置 - 固定背景，随滚动条移动 */
+    body {
+      background-image: url('png/背景图.png'); /* 替换为背景图片路径 */
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+    }
+    
+    /* 新增：油费计算器板块样式 */
+    #oil-calculator {
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      margin-top: 20px; 
+    }
+    #oil-calculator h4 {
+      margin: 0 0 10px 0;
+      color: #333;
+    }
+    #oil-calculator .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    #oil-calculator label {
+      color: #333;
+      font-size: 14px;
+      display: block;
+      margin-bottom: 5px;
+    }
+    #oil-calculator select, #oil-calculator input, #oil-calculator output {
+      padding: 6px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      width: 100%;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    #oil-calculator output {
+      background: rgba(245, 245, 245, 0.7);
+      color: #e74c3c;
+      font-weight: bold;
+    }
+    .loading { color: #3498db; }
+    .error { color: #e74c3c; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 左侧省份切换列 -->
+    <div class="province-switch" id="province-list">
+      <!-- 省份卡片将通过JavaScript动态生成 -->
+    </div>
+
+<!-- 主地图区域 -->
+<div style="display: flex; gap: 20px; flex: 1;">
+  <!-- 左侧：地图和相关控件 -->
+  <div style="flex: 1; display: flex; flex-direction: column;">
+    <!-- 地图容器包装器，用于定位按钮 -->
+    <div style="position: relative; width: 100%; height: 700px;">
+      <div id="map-container" style="width: 100%; height: 100%;"></div>
+      <!-- 重置按钮 -->
+      <button id="reset-map-btn">重置选择</button>
+    </div>
+    <div id="result">点击两个城市查询驾车距离</div>
+
+    <!-- 新增：出发地和目的地选择框 -->
+    <div id="city-selection" style="margin-top: 20px; padding: 15px; background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
+      <h4 style="margin: 0 0 10px 0; color: #333;">🏷️手动选择</h4>
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <!-- 出发地选择 -->
+        <label style="color: #333;">出发地：</label>
+        <select id="start-province" style="padding: 5px; border-radius: 5px; border: 1px solid #ccc;">
+          <option value="">请选择省份</option>
+        </select>
+        <select id="start-city" style="padding: 5px; border-radius: 5px; border: 1px solid #ccc;">
+          <option value="">请选择城市</option>
+        </select>
+
+        <!-- 目的地选择 -->
+        <label style="color: #333;">目的地：</label>
+        <select id="end-province" style="padding: 5px; border-radius: 5px; border: 1px solid #ccc;">
+          <option value="">请选择省份</option>
+        </select>
+        <select id="end-city" style="padding: 5px; border-radius: 5px; border: 1px solid #ccc;">
+          <option value="">请选择城市</option>
+        </select>
+
+        <button id="calculate-btn" style="padding: 5px 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">计算距离</button>
+        <span id="success-message" style="display:none; color:#28a745; font-weight:bold; margin-left:10px; cursor:pointer; font-size:14px;">查询成功，点击复制</span>
+      </div>
+    </div>
+
+    <!-- 新增：路线导航预览板块 -->
+    <div id="route-preview" style="margin-top: 20px; padding: 15px; background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
+      <h4 style="margin: 0 0 10px 0; color: #333;">路线导航预览</h4>
+      <div id="route-map" style="width: 100%; height: 400px; border-radius: 8px; overflow: auto;"></div>
+    </div>
+  </div>
+
+  <!-- 右侧：货车车型选择板块和油费计算器板块 -->
+  <div style="display: flex; flex-direction: column; gap: 20px; width: 300px;">
+    <!-- 右侧：货车车型选择板块 -->
+    <!-- 提示：车型参数直接在option的data-*属性中定义，可以直接修改 -->
+    <div id="truck-selection" style="width: 300px;">
+      <h4>货车车型选择</h4>
+      <select id="truck-type">
+        <option value="">车型选择</option>
+        <option value="四轮小面" data-image="png/四轮小面.png" data-load="0.1吨" data-volume="0.5m³" data-dimensions="1m x 1m x 0.5m" >四轮小件</option>
+        <option value="3.8" data-image="png/3.8.png" data-load="1.5吨" data-volume="12.3m³" data-dimensions="3.8m x 1.8m x 1.8m" >3.8米</option>
+        <option value="4.2" data-image="png/4.2.png" data-load="1.5吨" data-volume="13.6m³" data-dimensions="4.2m x 1.8m x 1.8m" >4.2米</option>
+        <option value="6.8" data-image="png/6.8.png" data-load="6吨" data-volume="35.2m³" data-dimensions="6.4m x 2.2m x 2.5m" >6.8米</option>
+        <option value="7.6" data-image="png/7.6.png" data-load="8吨" data-volume="40.7m³" data-dimensions="7.4m x 2.2m x 2.5m" >7.6米</option>
+        <option value="8.2" data-image="png/8.2.png" data-load="8吨" data-volume="44.0m³" data-dimensions="8.0m x 2.2m x 2.5m" >8.2米</option>
+        <option value="9.6" data-image="png/9.6.png" data-load="10吨" data-volume="49.5m³" data-dimensions="9.0m x 2.2m x 2.5m" >9.6米</option>
+        <option value="12.5" data-image="png/12.5.png" data-load="18吨" data-volume="69.0m³" data-dimensions="12.0m x 2.3m x 2.5m">12.5米</option>
+        <option value="17.5" data-image="png/17.5.png" data-load="25吨" data-volume="90m³" data-dimensions="16.0m x 2.3m x 2.5m">17.5米</option>
+      </select>
+      <div id="truck-info">
+        <img id="truck-image" src="" alt="车型图片" style="display: none;">
+        <div id="truck-specs" style="display: none;">
+          <p>载重量：<span id="load-capacity"></span></p>
+          <p>车厢体积：<span id="volume"></span></p>
+          <p>车厢尺寸：<span id="dimensions"></span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新增：油费计算器板块 - 紧跟在货车选择板块下方 -->
+    <div id="oil-calculator" style="width: 300px;">
+      <h4>⛽ 今日油费计算器</h4>
+      <div class="form-row">
+        <div style="flex: 1;">
+          <label for="oil-province">选择省份</label>
+          <select id="oil-province">
+            <option value="">加载中...</option>
+          </select>
+        </div>
+        <div style="flex: 1;">
+          <label for="oil-type">油品类型</label>
+          <select id="oil-type">
+            <option value="n92">92号汽油</option>
+            <option value="n95">95号汽油</option>
+            <option value="n98">98号汽油</option>
+            <option value="n0" selected>柴油</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div style="flex: 1;">
+          <label for="consumption">百公里油耗 (L)</label>
+          <select id="consumption">
+            <option value="">请选择</option>
+            <option value="7">7 L</option>
+            <option value="10">10 L</option>
+            <option value="12">12 L</option>
+            <option value="20">20 L</option>
+            <option value="25">25 L</option>
+            <option value="26">26 L</option>
+            <option value="28">28 L</option>
+            <option value="35">35 L</option>
+            <option value="43">43 L</option>
+          </select>
+        </div>
+        <div style="flex: 1;">
+          <label for="distance-oil">行驶里程 (km)</label>
+          <input type="number" id="distance-oil" step="1" placeholder="如 100" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div style="flex: 1;">
+          <label>当前油价 (元/L)</label>
+          <output id="price-output" class="loading">正在获取油价...</output>
+        </div>
+        <div style="flex: 1;">
+          <label>今日油费估算</label>
+          <output id="cost-output">—</output>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新增：报价模块 -->
+    <div id="quote-module" style="width: 300px; padding: 15px; background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); margin-top: 20px;">
+      <h4>📋 物流报价咨询</h4>
+      <div class="form-row">
+        <div style="flex: 1; width: 100%;">
+          <label for="quote-truck">车型</label>
+          <input type="text" id="quote-truck" placeholder="自动读取车型" readonly style="padding: 6px; border-radius: 5px; border: 1px solid #ccc; width: 100%; box-sizing: border-box; margin-bottom: 10px; background: rgba(240, 240, 240, 0.7);">
+        </div>
+      </div>
+      <div class="form-row">
+        <div style="flex: 1; width: 100%;">
+          <label for="quote-route">路线</label>
+          <input type="text" id="quote-route" placeholder="自动读取城市" readonly style="padding: 6px; border-radius: 5px; border: 1px solid #ccc; width: 100%; box-sizing: border-box; margin-bottom: 10px; background: rgba(240, 240, 240, 0.7);">
+        </div>
+      </div>
+      <div class="form-row">
+        <div style="flex: 1; width: 100%;">
+          <label for="quote-distance">里程 (km)</label>
+          <input type="number" id="quote-distance" step="0.1" placeholder="自动读取里程" min="0" style="padding: 6px; border-radius: 5px; border: 1px solid #ccc; width: 100%; box-sizing: border-box; margin-bottom: 10px;">
+        </div>
+      </div>
+      <div class="form-row">
+        <div style="flex: 1; width: 100%; text-align: center;">
+          <button id="submit-quote" style="padding: 8px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">获取报价</button>
+        </div>
+      </div>
+      
+      <!-- 价格输出区域 -->
+      <div class="form-row" style="margin-top: 15px;">
+        <div style="flex: 1; width: 100%;">
+          <label style="font-weight: bold;">预估价格：</label>
+          <div id="quote-price-output" style="padding: 10px; background: rgba(240, 240, 240, 0.7); border-radius: 5px; font-size: 16px; font-weight: bold; color: #e74c3c;">—</div>
+        </div>
+      </div>
+      
+      <!-- 计算公式查看选项 -->
+      <div class="form-row" style="margin-top: 10px;">
+        <div style="flex: 1; width: 100%;">
+          <label for="calculation-method">查看计算公式：</label>
+          <select id="calculation-method" style="padding: 6px; border-radius: 5px; border: 1px solid #ccc; width: 100%; box-sizing: border-box;">
+            <option value="">请选择车型查看</option>
+            <option value="4.2">4.2米车</option>
+            <option value="6.8">6.8米车</option>
+            <option value="9.6">9.6米车</option>
+            <option value="12.5">12.5米车</option>
+            <option value="17.5">17.5米车</option>
+          </select>
+        </div>
+      </div>
+      
+      <!-- 计算公式显示区域 -->
+      <div id="calculation-detail" style="margin-top: 10px; padding: 10px; background: rgba(240, 240, 240, 0.5); border-radius: 5px; display: none;">
+        <h5 style="margin: 0 0 10px 0; color: #333;">计算公式详情</h5>
+        <div id="calculation-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <script>
+    // ==================== 初始化部分 ====================
+
+    // 初始化所有地图实例
+    const mainChart = echarts.init(document.getElementById('map-container'));
+
+    // 全局状态管理
+    let currentProvince = "广东";
+    let selectedCities = []; // 存储选中的城市
+    const WEB_SERVICE_KEY = "1d817b81f59bc85880336bf6600925dd"; // 替换为你的高德地图API Key
+    let lastDistance = null; // 存储最后计算的距离
+    let routeMap = null; // 高德地图路线预览实例
+
+    // ==================== 城市数据定义 ====================
+
+    // 各省城市中心点经纬度数据（不包括西藏、新疆、青海）
+    const cityData = {
+      北京: {
+        "北京": [116.4074, 39.9042], "北京市": [116.4074, 39.9042]
+      },
+      天津: {
+        "天津": [117.1902, 39.1256], "天津市": [117.1902, 39.1256]
+      },
+      上海: {
+        "上海": [121.4737, 31.2304], "上海市": [121.4737, 31.2304]
+      },
+      重庆: {
+        "重庆": [106.5505, 29.5638], "重庆市": [106.5505, 29.5638]
+      },
+      河北: {
+        "石家庄": [114.5025, 38.0455], "石家庄市": [114.5025, 38.0455],
+        "唐山": [118.1753, 39.6351], "唐山市": [118.1753, 39.6351],
+        "秦皇岛": [119.5865, 39.9425], "秦皇岛市": [119.5865, 39.9425],
+        "邯郸": [114.4775, 36.6172], "邯郸市": [114.4775, 36.6172],
+        "邢台": [114.4987, 37.0544], "邢台市": [114.4987, 37.0544],
+        "保定": [115.4823, 38.8511], "保定市": [115.4823, 38.8511],
+        "张家口": [114.8841, 40.8119], "张家口市": [114.8841, 40.8119],
+        "承德": [117.9391, 40.9763], "承德市": [117.9391, 40.9763],
+        "沧州": [116.8388, 38.2985], "沧州市": [116.8388, 38.2985],
+        "廊坊": [116.7043, 39.5239], "廊坊市": [116.7043, 39.5239],
+        "衡水": [115.6659, 37.7396], "衡水市": [115.6659, 37.7396]
+      },
+      山西: {
+        "太原": [112.5492, 37.8573], "太原市": [112.5492, 37.8573],
+        "大同": [113.2955, 40.0725], "大同市": [113.2955, 40.0725],
+        "阳泉": [113.5833, 37.8633], "阳泉市": [113.5833, 37.8633],
+        "长治": [113.1139, 36.1911], "长治市": [113.1139, 36.1911],
+        "晋城": [112.8513, 35.4904], "晋城市": [112.8513, 35.4904],
+        "朔州": [112.4265, 39.3248], "朔州市": [112.4265, 39.3248],
+        "晋中": [112.7391, 37.6997], "晋中市": [112.7391, 37.6997],
+        "运城": [111.0039, 35.0227], "运城市": [111.0039, 35.0227],
+        "忻州": [112.7328, 38.4177], "忻州市": [112.7328, 38.4177],
+        "临汾": [111.5247, 36.0883], "临汾市": [111.5247, 36.0883],
+        "吕梁": [111.1409, 37.5244], "吕梁市": [111.1409, 37.5244]
+      },
+      辽宁: {
+        "沈阳": [123.4329, 41.8057], "沈阳市": [123.4329, 41.8057],
+        "大连": [121.6186, 38.9179], "大连市": [121.6186, 38.9179],
+        "鞍山": [122.9951, 41.1107], "鞍山市": [122.9951, 41.1107],
+        "抚顺": [124.8543, 41.8861], "抚顺市": [124.8543, 41.8861],
+        "本溪": [123.7708, 41.3008], "本溪市": [123.7708, 41.3008],
+        "丹东": [124.3496, 40.0796], "丹东市": [124.3496, 40.0796],
+        "锦州": [121.1332, 41.1198], "锦州市": [121.1332, 41.1198],
+        "营口": [122.2353, 40.6659], "营口市": [122.2353, 40.6659],
+        "阜新": [121.6493, 42.0183], "阜新市": [121.6493, 42.0183],
+        "辽阳": [123.1815, 41.2694], "辽阳市": [123.1815, 41.2694],
+        "盘锦": [122.0695, 41.1248], "盘锦市": [122.0695, 41.1248],
+        "铁岭": [123.8442, 42.2909], "铁岭市": [123.8442, 42.2909],
+        "朝阳": [120.4493, 41.5716], "朝阳市": [120.4493, 41.5716],
+        "葫芦岛": [120.8369, 40.711], "葫芦岛市": [120.8369, 40.711]
+      },
+      吉林: {
+        "长春": [125.3245, 43.8868], "长春市": [125.3245, 43.8868],
+        "吉林": [126.5495, 43.844], "吉林市": [126.5495, 43.844],
+        "四平": [124.3707, 43.1703], "四平市": [124.3707, 43.1703],
+        "辽源": [125.1451, 42.8833], "辽源市": [125.1451, 42.8833],
+        "通化": [125.9365, 41.7211], "通化市": [125.9365, 41.7211],
+        "白山": [126.4199, 41.9359], "白山市": [126.4199, 41.9359],
+        "松原": [124.8236, 45.1179], "松原市": [124.8236, 45.1179],
+        "白城": [122.8411, 45.6197], "白城市": [122.8411, 45.6197],
+        "延边": [129.5132, 42.8913], "延边州": [129.5132, 42.8913]
+      },
+      黑龙江: {
+        "哈尔滨": [126.6425, 45.7569], "哈尔滨市": [126.6425, 45.7569],
+        "齐齐哈尔": [123.9182, 47.3523], "齐齐哈尔市": [123.9182, 47.3523],
+        "鸡西": [130.9759, 45.3002], "鸡西市": [130.9759, 45.3002],
+        "鹤岗": [130.2775, 47.3321], "鹤岗市": [130.2775, 47.3321],
+        "双鸭山": [131.1572, 46.6436], "双鸭山市": [131.1572, 46.6436],
+        "大庆": [125.1042, 46.5907], "大庆市": [125.1042, 46.5907],
+        "伊春": [128.9055, 47.7246], "伊春市": [128.9055, 47.7246],
+        "佳木斯": [130.3184, 46.8017], "佳木斯市": [130.3184, 46.8017],
+        "七台河": [130.9972, 45.7711], "七台河市": [130.9972, 45.7711],
+        "牡丹江": [129.5833, 44.5828], "牡丹江市": [129.5833, 44.5828],
+        "黑河": [127.499, 48.4813], "黑河市": [127.499, 48.4813],
+        "绥化": [126.9943, 46.6373], "绥化市": [126.9943, 46.6373],
+        "大兴安岭": [124.1282, 50.4136], "大兴安岭地区": [124.1282, 50.4136]
+      },
+      江苏: {
+        "南京": [118.7969, 32.0603], "南京市": [118.7969, 32.0603],
+        "无锡": [120.3016, 31.5741], "无锡市": [120.3016, 31.5741],
+        "徐州": [117.2272, 34.2652], "徐州市": [117.2272, 34.2652],
+        "常州": [119.9469, 31.7727], "常州市": [119.9469, 31.7727],
+        "苏州": [120.6195, 31.2993], "苏州市": [120.6195, 31.2993],
+        "南通": [120.8647, 32.0163], "南通市": [120.8647, 32.0163],
+        "连云港": [119.1643, 34.5922], "连云港市": [119.1643, 34.5922],
+        "淮安": [119.1970, 33.5916], "淮安市": [119.1970, 33.5916],
+        "盐城": [120.1399, 33.3777], "盐城市": [120.1399, 33.3777],
+        "扬州": [119.4210, 32.3931], "扬州市": [119.4210, 32.3931],
+        "镇江": [119.4493, 32.2041], "镇江市": [119.4493, 32.2041],
+        "泰州": [119.9150, 32.4848], "泰州市": [119.9150, 32.4848],
+        "宿迁": [118.3037, 33.9637], "宿迁市": [118.3037, 33.9637]
+      },
+      浙江: {
+        "杭州": [120.1536, 30.2875], "杭州市": [120.1536, 30.2875],
+        "宁波": [121.5490, 29.8683], "宁波市": [121.5490, 29.8683],
+        "温州": [120.6728, 28.0004], "温州市": [120.6728, 28.0004],
+        "嘉兴": [120.7522, 30.7494], "嘉兴市": [120.7522, 30.7494],
+        "湖州": [120.0874, 30.8930], "湖州市": [120.0874, 30.8930],
+        "绍兴": [120.5821, 30.0012], "绍兴市": [120.5821, 30.0012],
+        "金华": [119.6495, 29.0896], "金华市": [119.6495, 29.0896],
+        "衢州": [118.8583, 28.9661], "衢州市": [118.8583, 28.9661],
+        "舟山": [122.2072, 30.0158], "舟山市": [122.2072, 30.0158],
+        "台州": [121.4207, 28.6562], "台州市": [121.4207, 28.6562],
+        "丽水": [119.9217, 28.4519], "丽水市": [119.9217, 28.4519]
+      },
+      安徽: {
+        "合肥": [117.2272, 31.8206], "合肥市": [117.2272, 31.8206],
+        "芜湖": [118.3765, 31.3263], "芜湖市": [118.3765, 31.3263],
+        "蚌埠": [117.3890, 32.9171], "蚌埠市": [117.3890, 32.9171],
+        "淮南": [117.0134, 32.6477], "淮南市": [117.0134, 32.6477],
+        "马鞍山": [118.4962, 31.5622], "马鞍山市": [118.4962, 31.5622],
+        "淮北": [116.7984, 33.9558], "淮北市": [116.7984, 33.9558],
+        "铜陵": [117.8165, 30.9299], "铜陵市": [117.8165, 30.9299],
+        "安庆": [117.0436, 30.5088], "安庆市": [117.0436, 30.5088],
+        "黄山": [118.3358, 29.7092], "黄山市": [118.3358, 29.7092],
+        "滁州": [118.3173, 32.3033], "滁州市": [118.3173, 32.3033],
+        "阜阳": [115.8197, 32.8898], "阜阳市": [115.8197, 32.8898],
+        "宿州": [116.9847, 33.6338], "宿州市": [116.9847, 33.6338],
+        "六安": [116.5076, 31.7341], "六安市": [116.5076, 31.7341],
+        "亳州": [115.7825, 33.8653], "亳州市": [115.7825, 33.8653],
+        "池州": [117.4915, 30.6645], "池州市": [117.4915, 30.6645],
+        "宣城": [118.7588, 30.9408], "宣城市": [118.7588, 30.9408]
+      },
+      福建: {
+        "福州": [119.3062, 26.0753], "福州市": [119.3062, 26.0753],
+        "厦门": [118.0894, 24.4464], "厦门市": [118.0894, 24.4464],
+        "莆田": [119.0077, 25.4411], "莆田市": [119.0077, 25.4411],
+        "三明": [117.6350, 26.2655], "三明市": [117.6350, 26.2655],
+        "泉州": [118.5894, 24.9089], "泉州市": [118.5894, 24.9089],
+        "漳州": [117.6618, 24.5159], "漳州市": [117.6618, 24.5159],
+        "南平": [118.1784, 26.6356], "南平市": [118.1784, 26.6356],
+        "龙岩": [117.0297, 25.0916], "龙岩市": [117.0297, 25.0916],
+        "宁德": [119.5271, 26.6593], "宁德市": [119.5271, 26.6593]
+      },
+      江西: {
+        "南昌": [115.8582, 28.6829], "南昌市": [115.8582, 28.6829],
+        "景德镇": [117.2144, 29.2926], "景德镇市": [117.2144, 29.2926],
+        "萍乡": [113.8522, 27.6229], "萍乡市": [113.8522, 27.6229],
+        "九江": [115.9929, 29.7054], "九江市": [115.9929, 29.7054],
+        "新余": [114.9171, 27.8180], "新余市": [114.9171, 27.8180],
+        "鹰潭": [117.0814, 28.2348], "鹰潭市": [117.0814, 28.2348],
+        "赣州": [114.9337, 25.8309], "赣州市": [114.9337, 25.8309],
+        "吉安": [114.9864, 27.1117], "吉安市": [114.9864, 27.1117],
+        "宜春": [115.7766, 27.8036], "宜春市": [115.7766, 27.8036],
+        "抚州": [116.3583, 28.2345], "抚州市": [116.3583, 28.2345],
+        "上饶": [117.9433, 28.4560], "上饶市": [117.9433, 28.4560]
+      },
+      山东: {
+        "济南": [117.0199, 36.6512], "济南市": [117.0199, 36.6512],
+        "青岛": [120.3826, 36.0671], "青岛市": [120.3826, 36.0671],
+        "淄博": [118.0552, 36.8128], "淄博市": [118.0552, 36.8128],
+        "枣庄": [117.3230, 34.8928], "枣庄市": [117.3230, 34.8928],
+        "东营": [118.6634, 37.4336], "东营市": [118.6634, 37.4336],
+        "烟台": [121.3914, 37.5393], "烟台市": [121.3914, 37.5393],
+        "潍坊": [119.1620, 36.7063], "潍坊市": [119.1620, 36.7063],
+        "济宁": [116.5913, 35.4152], "济宁市": [116.5913, 35.4152],
+        "泰安": [117.0884, 36.1996], "泰安市": [117.0884, 36.1996],
+        "威海": [122.1217, 37.5146], "威海市": [122.1217, 37.5146],
+        "日照": [119.5266, 35.4167], "日照市": [119.5266, 35.4167],
+        "临沂": [118.3565, 35.0595], "临沂市": [118.3565, 35.0595],
+        "德州": [116.3584, 37.4346], "德州市": [116.3584, 37.4346],
+        "聊城": [115.9804, 36.4560], "聊城市": [115.9804, 36.4560],
+        "滨州": [118.0169, 37.3842], "滨州市": [118.0169, 37.3842],
+        "菏泽": [115.4694, 35.2472], "菏泽市": [115.4694, 35.2472]
+      },
+      河南: {
+        "郑州": [113.6654, 34.7580], "郑州市": [113.6654, 34.7580],
+        "开封": [114.3076, 34.7980], "开封市": [114.3076, 34.7980],
+        "洛阳": [112.4541, 34.6202], "洛阳市": [112.4541, 34.6202],
+        "平顶山": [113.2938, 33.7396], "平顶山市": [113.2938, 33.7396],
+        "安阳": [114.3525, 36.1034], "安阳市": [114.3525, 36.1034],
+        "鹤壁": [114.2954, 35.7467], "鹤壁市": [114.2954, 35.7467],
+        "新乡": [113.8807, 35.3029], "新乡市": [113.8807, 35.3029],
+        "焦作": [113.2382, 35.2392], "焦作市": [113.2382, 35.2392],
+        "濮阳": [115.0415, 35.7682], "濮阳市": [115.0415, 35.7682],
+        "许昌": [113.8267, 34.0220], "许昌市": [113.8267, 34.0220],
+        "漯河": [114.0220, 33.5758], "漯河市": [114.0220, 33.5758],
+        "三门峡": [111.1940, 34.7773], "三门峡市": [111.1940, 34.7773],
+        "南阳": [112.5250, 33.0076], "南阳市": [112.5250, 33.0076],
+        "商丘": [115.6554, 34.4154], "商丘市": [115.6554, 34.4154],
+        "信阳": [114.0750, 32.1232], "信阳市": [114.0750, 32.1232],
+        "周口": [114.6495, 33.6202], "周口市": [114.6495, 33.6202],
+        "驻马店": [114.0220, 32.9790], "驻马店市": [114.0220, 32.9790],
+        "济源": [112.5903, 35.0904], "济源市": [112.5903, 35.0904]
+      },
+      湖北: {
+        "武汉": [114.3162, 30.5928], "武汉市": [114.3162, 30.5928],
+        "黄石": [115.0861, 30.2049], "黄石市": [115.0861, 30.2049],
+        "十堰": [110.7844, 32.6411], "十堰市": [110.7844, 32.6411],
+        "宜昌": [111.3000, 30.7000], "宜昌市": [111.3000, 30.7000],
+        "襄阳": [112.1467, 32.0000], "襄阳市": [112.1467, 32.0000],
+        "鄂州": [114.8900, 30.4800], "鄂州市": [114.8900, 30.4800],
+        "荆门": [112.1900, 31.0300], "荆门市": [112.1900, 31.0300],
+        "孝感": [113.9100, 30.9200], "孝感市": [113.9100, 30.9200],
+        "荆州": [112.2400, 30.3300], "荆州市": [112.2400, 30.3300],
+        "黄冈": [114.8700, 30.4400], "黄冈市": [114.8700, 30.4400],
+        "咸宁": [114.3200, 29.8400], "咸宁市": [114.3200, 29.8400],
+        "随州": [113.3900, 31.7200], "随州市": [113.3900, 31.7200],
+        "恩施": [109.4800, 30.2900], "恩施州": [109.4800, 30.2900]
+      },
+      湖南: {
+        "长沙": [112.9822, 28.1940], "长沙市": [112.9822, 28.1940],
+        "株洲": [113.1678, 27.8313], "株洲市": [113.1678, 27.8313],
+        "湘潭": [112.9187, 27.8556], "湘潭市": [112.9187, 27.8556],
+        "衡阳": [112.5621, 26.9099], "衡阳市": [112.5621, 26.9099],
+        "邵阳": [111.4695, 27.2451], "邵阳市": [111.4695, 27.2451],
+        "岳阳": [113.0920, 29.3715], "岳阳市": [113.0920, 29.3715],
+        "常德": [111.6908, 29.0409], "常德市": [111.6908, 29.0409],
+        "张家界": [110.4880, 29.1170], "张家界市": [110.4880, 29.1170],
+        "益阳": [112.3513, 28.5697], "益阳市": [112.3513, 28.5697],
+        "郴州": [113.0248, 25.7864], "郴州市": [113.0248, 25.7864],
+        "永州": [111.6116, 26.4254], "永州市": [111.6116, 26.4254],
+        "怀化": [110.0924, 27.5587], "怀化市": [110.0924, 27.5587],
+        "娄底": [111.9809, 27.7167], "娄底市": [111.9809, 27.7167],
+        "湘西": [109.7300, 28.3100], "湘西州": [109.7300, 28.3100]
+      },
+      广东: {
+        "广州": [113.4476, 23.0442], "广州市": [113.4476, 23.0442],
+        "深圳": [114.0579, 22.5431], "深圳市": [114.0579, 22.5431],
+        "佛山": [113.1224, 23.0208], "佛山市": [113.1224, 23.0208],
+        "东莞": [113.7530, 22.9288], "东莞市": [113.7530, 22.9288],
+        "中山": [113.3807, 22.5218], "中山市": [113.3807, 22.5218],
+        "珠海": [113.5207, 22.2753], "珠海市": [113.5207, 22.2753],
+        "惠州": [114.4125, 23.0794], "惠州市": [114.4125, 23.0794],
+        "江门": [113.0947, 22.5954], "江门市": [113.0947, 22.5954],
+        "肇庆": [112.4727, 23.0501], "肇庆市": [112.4727, 23.0501],
+        "汕头": [116.6934, 23.3775], "汕头市": [116.6934, 23.3775],
+        "揭阳": [116.3508, 23.5478], "揭阳市": [116.3508, 23.5478],
+        "潮州": [116.6220, 23.6608], "潮州市": [116.6220, 23.6608],
+        "汕尾": [115.3712, 22.7708], "汕尾市": [115.3712, 22.7708],
+        "梅州": [116.1178, 24.2806], "梅州市": [116.1178, 24.2806],
+        "河源": [114.6891, 23.7401], "河源市": [114.6891, 23.7401],
+        "韶关": [113.6122, 24.8028], "韶关市": [113.6122, 24.8028],
+        "清远": [113.0360, 23.7050], "清远市": [113.0360, 23.7050],
+        "云浮": [112.0402, 22.9267], "云浮市": [112.0402, 22.9267],
+        "阳江": [111.9506, 21.8585], "阳江市": [111.9506, 21.8585],
+        "茂名": [110.9167, 21.6420], "茂名市": [110.9167, 21.6420],
+        "湛江": [110.3645, 21.2709], "湛江市": [110.3645, 21.2709]
+      },
+      海南: {
+        "海口": [110.3311, 20.0319], "海口市": [110.3311, 20.0319],
+        "三亚": [109.5083, 18.2478], "三亚市": [109.5083, 18.2478],
+        "三沙": [112.3385, 16.8318], "三沙市": [112.3385, 16.8318],
+        "儋州": [109.5762, 19.5225], "儋州市": [109.5762, 19.5225]
+      },
+      四川: {
+        "成都": [104.0659, 30.6599], "成都市": [104.0659, 30.6599],
+        "自贡": [104.7735, 29.3527], "自贡市": [104.7735, 29.3527],
+        "攀枝花": [101.7160, 26.5806], "攀枝花市": [101.7160, 26.5806],
+        "泸州": [105.4433, 28.8891], "泸州市": [105.4433, 28.8891],
+        "德阳": [104.3955, 31.1279], "德阳市": [104.3955, 31.1279],
+        "绵阳": [104.7417, 31.4643], "绵阳市": [104.7417, 31.4643],
+        "广元": [105.8401, 32.4370], "广元市": [105.8401, 32.4370],
+        "遂宁": [105.5892, 30.5128], "遂宁市": [105.5892, 30.5128],
+        "内江": [105.0415, 29.5820], "内江市": [105.0415, 29.5820],
+        "乐山": [103.7613, 29.5522], "乐山市": [103.7613, 29.5522],
+        "南充": [106.0828, 30.7952], "南充市": [106.0828, 30.7952],
+        "眉山": [103.8343, 30.0485], "眉山市": [103.8343, 30.0485],
+        "宜宾": [104.6316, 28.7563], "宜宾市": [104.6316, 28.7563],
+        "广安": [106.6332, 30.4563], "广安市": [106.6332, 30.4563],
+        "达州": [107.4687, 31.2087], "达州市": [107.4687, 31.2087],
+        "雅安": [103.0011, 29.9877], "雅安市": [103.0011, 29.9877],
+        "巴中": [106.7466, 31.8559], "巴中市": [106.7466, 31.8559],
+        "资阳": [104.6255, 30.1221], "资阳市": [104.6255, 30.1221],
+        "阿坝": [102.2244, 31.8999], "阿坝州": [102.2244, 31.8999],
+        "甘孜": [101.9604, 30.0507], "甘孜州": [101.9604, 30.0507],
+        "凉山": [102.2587, 27.8868], "凉山州": [102.2587, 27.8868]
+      },
+      贵州: {
+        "贵阳": [106.6992, 26.5825], "贵阳市": [106.6992, 26.5825],
+        "六盘水": [104.8467, 26.5846], "六盘水市": [104.8467, 26.5846],
+        "遵义": [106.9382, 27.7066], "遵义市": [106.9382, 27.7066],
+        "安顺": [105.9092, 26.2536], "安顺市": [105.9092, 26.2536],
+        "毕节": [105.2860, 27.3017], "毕节市": [105.2860, 27.3017],
+        "铜仁": [109.1918, 27.7224], "铜仁市": [109.1918, 27.7224],
+        "黔西南": [104.8979, 25.0881], "黔西南州": [104.8979, 25.0881],
+        "黔东南": [107.9774, 26.5833], "黔东南州": [107.9774, 26.5833],
+        "黔南": [107.5145, 26.2689], "黔南州": [107.5145, 26.2689]
+      },
+      云南: {
+        "昆明": [102.8329, 24.8801], "昆明市": [102.8329, 24.8801],
+        "曲靖": [103.7975, 25.4906], "曲靖市": [103.7975, 25.4906],
+        "玉溪": [102.5439, 24.3505], "玉溪市": [102.5439, 24.3505],
+        "保山": [99.1697, 25.1118], "保山市": [99.1697, 25.1118],
+        "昭通": [103.7172, 27.3420], "昭通市": [103.7172, 27.3420],
+        "丽江": [100.2466, 26.8542], "丽江市": [100.2466, 26.8542],
+        "普洱": [101.0331, 22.7751], "普洱市": [101.0331, 22.7751],
+        "临沧": [100.0883, 23.8867], "临沧市": [100.0883, 23.8867],
+        "楚雄": [101.5292, 25.0458], "楚雄州": [101.5292, 25.0458],
+        "红河": [103.3842, 23.3669], "红河州": [103.3842, 23.3669],
+        "文山": [104.2440, 23.3697], "文山州": [104.2440, 23.3697],
+        "西双版纳": [100.7972, 22.0144], "西双版纳州": [100.7972, 22.0144],
+        "大理": [100.2256, 25.6187], "大理州": [100.2256, 25.6187],
+        "德宏": [98.5787, 24.4367], "德宏州": [98.5787, 24.4367],
+        "怒江": [98.8561, 25.8208], "怒江州": [98.8561, 25.8208],
+        "迪庆": [99.7082, 27.8238], "迪庆州": [99.7082, 27.8238]
+      },
+      陕西: {
+        "西安": [108.9480, 34.2632], "西安市": [108.9480, 34.2632],
+        "铜川": [108.9423, 34.8977], "铜川市": [108.9423, 34.8977],
+        "宝鸡": [107.1453, 34.3699], "宝鸡市": [107.1453, 34.3699],
+        "咸阳": [108.7052, 34.3297], "咸阳市": [108.7052, 34.3297],
+        "渭南": [110.0203, 34.4998], "渭南市": [110.0203, 34.4998],
+        "延安": [109.4908, 36.5965], "延安市": [109.4908, 36.5965],
+        "汉中": [107.0223, 33.0644], "汉中市": [107.0223, 33.0644],
+        "榆林": [109.7411, 38.2929], "榆林市": [109.7411, 38.2929],
+        "安康": [109.0292, 32.6902], "安康市": [109.0292, 32.6902],
+        "商洛": [109.9370, 33.8683], "商洛市": [109.9370, 33.8683]
+      },
+      甘肃: {
+        "兰州": [103.8233, 36.0597], "兰州市": [103.8233, 36.0597],
+        "嘉峪关": [98.2773, 39.7791], "嘉峪关市": [98.2773, 39.7791],
+        "金昌": [102.1878, 38.5142], "金昌市": [102.1878, 38.5142],
+        "白银": [104.1735, 36.5456], "白银市": [104.1735, 36.5456],
+        "天水": [105.7249, 34.5786], "天水市": [105.7249, 34.5786],
+        "武威": [102.6349, 37.9287], "武威市": [102.6349, 37.9287],
+        "张掖": [100.4472, 38.9337], "张掖市": [100.4472, 38.9337],
+        "平凉": [106.6841, 35.5394], "平凉市": [106.6841, 35.5394],
+        "酒泉": [98.5097, 39.7349], "酒泉市": [98.5097, 39.7349],
+        "庆阳": [107.6331, 35.7094], "庆阳市": [107.6331, 35.7094],
+        "定西": [104.5565, 35.5766], "定西市": [104.5565, 35.5766],
+        "陇南": [104.9203, 33.4011], "陇南市": [104.9203, 33.4011],
+        "临夏": [103.2062, 35.5995], "临夏州": [103.2062, 35.5995],
+        "甘南": [102.9119, 34.9823], "甘南州": [102.9119, 34.9823]
+      },
+      宁夏: {
+        "银川": [106.2782, 38.4664], "银川市": [106.2782, 38.4664],
+        "石嘴山": [106.3762, 39.0019], "石嘴山市": [106.3762, 39.0019],
+        "吴忠": [106.1994, 37.9976], "吴忠市": [106.1994, 37.9976],
+        "固原": [106.2852, 36.0049], "固原市": [106.2852, 36.0049],
+        "中卫": [105.1954, 37.5149], "中卫市": [105.1954, 37.5149]
+      },
+      广西: {
+        "南宁": [108.3200, 22.8240], "南宁市": [108.3200, 22.8240],
+        "柳州": [109.4117, 24.3146], "柳州市": [109.4117, 24.3146],
+        "桂林": [110.2993, 25.2795], "桂林市": [110.2993, 25.2795],
+        "梧州": [111.2976, 23.4749], "梧州市": [111.2976, 23.4749],
+        "北海": [109.1193, 21.4733], "北海市": [109.1193, 21.4733],
+        "防城港": [108.3451, 21.6152], "防城港市": [108.3451, 21.6152],
+        "钦州": [108.6248, 21.9671], "钦州市": [108.6248, 21.9671],
+        "贵港": [109.5992, 23.1105], "贵港市": [109.5992, 23.1105],
+        "玉林": [110.1526, 22.6342], "玉林市": [110.1526, 22.6342],
+        "百色": [106.6006, 23.8977], "百色市": [106.6006, 23.8977],
+        "贺州": [111.5520, 24.4143], "贺州市": [111.5520, 24.4143],
+        "河池": [108.0693, 24.6959], "河池市": [108.0693, 24.6959],
+        "来宾": [109.2298, 23.7332], "来宾市": [109.2298, 23.7332],
+        "崇左": [107.3376, 22.4101], "崇左市": [107.3376, 22.4101]
+      },
+      内蒙古: {
+        "呼和浩特": [111.6708, 40.8183], "呼和浩特市": [111.6708, 40.8183],
+        "包头": [109.8404, 40.6582], "包头市": [109.8404, 40.6582],
+        "乌海": [106.8236, 39.6737], "乌海市": [106.8236, 39.6737],
+        "赤峰": [118.9567, 42.2753], "赤峰市": [118.9567, 42.2753],
+        "通辽": [122.2635, 43.6169], "通辽市": [122.2635, 43.6169],
+        "鄂尔多斯": [109.7813, 39.6082], "鄂尔多斯市": [109.7813, 39.6082],
+        "呼伦贝尔": [119.7581, 49.2116], "呼伦贝尔市": [119.7581, 49.2116],
+        "巴彦淖尔": [107.4164, 40.7578], "巴彦淖尔市": [107.4164, 40.7578],
+        "乌兰察布": [113.1145, 41.0347], "乌兰察布市": [113.1145, 41.0347],
+        "兴安盟": [122.0703, 46.0775], "兴安盟": [122.0703, 46.0775],
+        "锡林郭勒盟": [116.0909, 43.9440], "锡林郭勒盟": [116.0909, 43.9440],
+        "阿拉善盟": [105.7064, 38.8448], "阿拉善盟": [105.7064, 38.8448]
+      }
+    };
+
+    // 定义省份列表（排除西藏、新疆、青海）
+    const provinces = Object.keys(cityData);
+
+    // ==================== 小地图初始化 ====================
+
+    // 创建小地图实例
+    provinces.forEach(province => {
+      // 创建省份卡片（只显示省份名字）
+      const card = document.createElement('div');
+      card.className = 'province-card';
+      card.setAttribute('data-province', province);
+      card.innerHTML = `
+        <h3>${province}</h3>
+      `;
+
+      // 添加到省份列表容器
+      document.getElementById('province-list').appendChild(card);
+    });
+
+    // ==================== 主地图操作函数 ====================
+
+    /**
+     * 更新主地图显示
+     * @param {string} province - 要显示的省份
+     */
+    function updateMainMap(province) {
+      currentProvince = province;
+      selectedCities = []; // 重置选中城市
+      document.getElementById('result').innerText = "点击两个城市查询驾车距离";
+      // 隐藏成功消息
+      document.getElementById('success-message').style.display = 'none';
+
+      // 获取当前省份的城市列表
+      const cities = Object.keys(cityData[province]);
+      // 创建地图数据，包含城市名称和默认样式
+      const mapData = cities.map(city => ({
+        name: city,
+        itemStyle: {
+          color: '#e6f3ff' // 默认颜色
+        },
+        label: {
+          show: true, // 确保标签显示
+          position: 'inside',
+          fontSize: 10,
+          color: '#333'
+        }
+      }));
+
+      // 配置地图选项
+      const option = {
+        title: {
+          text: `${province}省内城市里程查询（市中心版）`,
+          left: 'center',
+          textStyle: {
+            fontSize: 18,// 标题字体大小
+            fontWeight: 'bold'// 标题字体加粗
+          }
+        },
+        tooltip: {
+          trigger: 'item',
+          formatter: '{b}' // 显示城市名称
+        },
+        series: [{
+          type: 'map',
+          map: province,
+          roam: false,// 禁用缩放和平移
+          zoom: 1, // 重置缩放级别
+          data: mapData,//
+          label: {
+            show: true,
+            position: 'inside', // 将标签位置设置为区块内部中心
+            fontSize: 10,// 标签字体大小
+            align: 'center',// 标签水平居中
+            verticalAlign: 'middle',// 标签垂直居中
+            color: '#333'/// 标签字体颜色
+          },
+          // 基础样式
+          itemStyle: {
+            // 区域填充色
+            areaColor: '#e6f3ff',
+            // 轮廓线颜色
+            borderColor: '#409eff',
+            // 轮廓线宽度
+            borderWidth: 1,
+            // 轮廓线样式
+            borderType: 'solid',
+            // 圆角（可选）
+            borderRadius: 2,
+            // 阴影（增强浮起感）
+            shadowBlur: 0,
+            shadowColor: 'rgba(64, 158, 255, 0.3)',
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            // 过渡动画
+            transitionDuration: 0.3
+          },
+          // 高亮（悬停）样式
+          emphasis: {
+            // 浮起偏移量（核心：浮起效果）
+            hoverOffset: 15,
+            label: {
+              // 悬停标签颜色
+              color: '#007bff',
+              fontSize: 12,
+              // 悬停标签背景
+              backgroundColor: 'rgba(255,255,255,0.9)'
+            },
+            itemStyle: {
+              // 悬停城市填充色
+              areaColor: '#87CEEB',
+              // 悬停轮廓线高亮
+              borderColor: '#004085',
+              borderWidth: 2,
+              borderType: 'solid',
+              // 悬停阴影增强（强化浮起感）
+              shadowBlur: 10,
+              shadowColor: 'rgba(64, 158, 255, 0.5)',
+              shadowOffsetX: 2,
+              shadowOffsetY: 2
+            }
+          },
+          // 选中状态样式（可选，保持和悬停区分）
+          select: {
+            itemStyle: {
+              areaColor: '#00ff00',
+              borderColor: '#008000',
+              borderWidth: 2
+            }
+          }
+        }]
+      };      
+      mainChart.setOption(option);
+    }
+
+    /**
+     * 更新选中城市显示
+     * 将选中的城市设置为绿色高亮
+     */
+    function updateSelectedCitiesDisplay() {
+      // 获取当前省份的所有城市
+      const cities = Object.keys(cityData[currentProvince]);
+
+      // 为每个城市设置样式：选中为绿色，未选中为默认色
+      const mapData = cities.map(city => {
+        if (selectedCities.includes(city)) {
+          return {
+            name: city,
+            itemStyle: {
+              areaColor: '#00ff00', // 绿色 - 选中城市
+              borderColor: '#008000', // 深绿色边框
+              borderWidth: 2,
+              borderType: 'solid',
+              borderRadius: 2
+            },
+            label: {
+              show: true, // 确保标签显示
+              color: '#333333', // 保持黑色标签
+              fontWeight: 'bold', // 选中城市标签加粗
+              fontSize: 11,
+              position: 'inside',
+              align: 'center',
+              verticalAlign: 'middle'
+            }
+          };
+        } else {
+          return {
+            name: city,
+            itemStyle: {
+              areaColor: '#e6f3ff', // 默认浅蓝色
+              borderColor: '#409eff',
+              borderWidth: 1,
+              borderType: 'solid',
+              borderRadius: 2
+            },
+            label: {
+              show: true, // 确保标签显示
+              color: '#333333', // 保持黑色标签
+              fontWeight: 'normal', // 未选中城市标签正常
+              fontSize: 10,
+              position: 'inside',
+              align: 'center',
+              verticalAlign: 'middle'
+            }
+          };
+        }
+      });
+
+      // 更新地图数据，只更新数据部分，不影响其他配置
+      mainChart.setOption({
+        series: [{
+          data: mapData
+        }]
+      });
+    }
+
+    // ==================== 事件绑定函数 ====================
+
+    /**
+     * 重置地图选择状态
+     * 清除所有选中的城市，恢复默认显示
+     */
+    function resetMap() {
+      selectedCities = [];
+      updateSelectedCitiesDisplay();
+      document.getElementById('result').innerText = "点击两个城市查询驾车距离";
+      // 隐藏成功消息
+      document.getElementById('success-message').style.display = 'none';
+      
+      // 清空路线预览区
+      if (routeMap) {
+        routeMap.clearMap();
+      }
+      
+      console.log("地图选择已重置");
+    }
+
+    /**
+     * 绑定所有事件监听器
+     */
+    function bindEvents() {
+      // 主地图点击事件
+      mainChart.on('click', function (params) {
+        const city = params.name;
+        const currentCities = cityData[currentProvince];
+
+        // 检查城市是否存在
+        if (!currentCities[city]) {
+          document.getElementById('result').innerText = `暂不支持「${city}」的查询`;
+          return;
+        }
+
+        // 管理选中城市 - 修改逻辑以支持最多两个城市高亮
+        if (!selectedCities.includes(city)) {
+          // 如果当前城市未被选中
+          if (selectedCities.length < 2) {
+            // 如果选中城市少于2个，直接添加
+            selectedCities.push(city);
+          } else {
+            // 如果已经有2个城市被选中，重置选择，当前城市作为第一个
+            selectedCities = [city];
+          }
+        } else {
+          // 如果当前城市已被选中，则取消选中
+          const index = selectedCities.indexOf(city);
+          selectedCities.splice(index, 1);
+        }
+
+        document.getElementById('result').innerText = `已选：${selectedCities.join(' → ')}`;
+
+        // 更新选中城市显示
+        updateSelectedCitiesDisplay();
+        
+        // 更新报价模块
+        updateQuoteModule();
+
+        // 计算距离（当有两个城市时）
+        if (selectedCities.length === 2) {
+          calculateDistance(selectedCities[0], selectedCities[1]);
+        }
+      });
+
+      // 省份切换点击事件
+      document.querySelectorAll('.province-card').forEach(card => {
+        card.addEventListener('click', function() {
+          const province = this.getAttribute('data-province');
+          updateMainMap(province);
+        });
+      });
+
+      // 绑定重置按钮点击事件
+      document.getElementById('reset-map-btn').addEventListener('click', function() {
+        resetMap();
+      });
+
+      // 添加键盘快捷键监听，R键重置
+      document.addEventListener('keydown', function(event) {
+        // 按下R键时触发重置
+        if (event.key === 'r' || event.key === 'R') {
+          resetMap();
+        }
+      });
+
+      // 填充选择框选项
+      const startProvinceSelect = document.getElementById('start-province');
+      const endProvinceSelect = document.getElementById('end-province');
+      const startCitySelect = document.getElementById('start-city');
+      const endCitySelect = document.getElementById('end-city');
+
+      // 填充省份选项
+      provinces.forEach(province => {
+        const option = document.createElement('option');
+        option.value = province;
+        option.textContent = province;
+        startProvinceSelect.appendChild(option.cloneNode(true));
+        endProvinceSelect.appendChild(option);
+      });
+
+      // 绑定省份选择事件，动态填充城市
+      function populateCities(provinceSelect, citySelect) {
+        provinceSelect.addEventListener('change', function() {
+          const selectedProvince = this.value;
+          citySelect.innerHTML = '<option value="">请选择城市</option>';
+          if (selectedProvince && cityData[selectedProvince]) {
+            // 创建唯一城市名称集合，去除重复
+            const uniqueCities = new Set();
+            Object.keys(cityData[selectedProvince]).forEach(city => {
+              // 去除"市"字后缀，确保唯一性
+              const cityName = city.endsWith('市') ? city.slice(0, -1) : city;
+              uniqueCities.add(cityName);
+            });
+            
+            // 将唯一城市名称添加到选择框
+            Array.from(uniqueCities).forEach(cityName => {
+              const option = document.createElement('option');
+              option.value = cityName;
+              option.textContent = cityName;
+              citySelect.appendChild(option);
+            });
+          }
+          // 隐藏成功消息
+          document.getElementById('success-message').style.display = 'none';
+        });
+      }
+
+      populateCities(startProvinceSelect, startCitySelect);
+      populateCities(endProvinceSelect, endCitySelect);
+
+      // 添加起点和终点城市选择事件监听
+      function handleCitySelect(citySelect, isStart) {
+        citySelect.addEventListener('change', function() {
+          const selectedCity = this.value;
+          const provinceSelect = isStart ? startProvinceSelect : endProvinceSelect;
+          const selectedProvince = provinceSelect.value;
+          
+          if (selectedCity && selectedProvince) {
+            // 切换主地图到对应省份
+            if (selectedProvince !== currentProvince) {
+              updateMainMap(selectedProvince);
+            }
+            
+            // 将选择的城市作为第一个选中城市，重置之前的选择
+            selectedCities = [selectedCity];
+            
+            // 更新显示
+            document.getElementById('result').innerText = `已选：${selectedCities[0]}`;
+            updateSelectedCitiesDisplay();
+          }
+        });
+      }
+      
+      // 绑定起点和终点城市选择事件
+      handleCitySelect(startCitySelect, true);
+      handleCitySelect(endCitySelect, false);
+      
+      // 为手动选择板块的城市选择添加事件监听
+      startCitySelect.addEventListener('change', updateQuoteModule);
+      endCitySelect.addEventListener('change', updateQuoteModule);
+
+      // 绑定货车车型选择事件
+      document.getElementById('truck-type').addEventListener('change', function() {
+        const selectedOption = this.selectedOptions[0]; // 获取选中的option元素
+        if (selectedOption && selectedOption.value) {
+          // 从data属性获取数据
+          const image = selectedOption.getAttribute('data-image');
+          const load = selectedOption.getAttribute('data-load');
+          const volume = selectedOption.getAttribute('data-volume');
+          const dimensions = selectedOption.getAttribute('data-dimensions');
+
+          // 显示图片
+          const imgElement = document.getElementById('truck-image');
+          imgElement.src = image;
+          imgElement.style.display = 'block';
+
+          // 显示规格参数
+          document.getElementById('load-capacity').textContent = load;
+          document.getElementById('volume').textContent = volume;
+          document.getElementById('dimensions').textContent = dimensions;
+          document.getElementById('truck-specs').style.display = 'block';
+        } else {
+          // 隐藏图片和规格
+          document.getElementById('truck-image').style.display = 'none';
+          document.getElementById('truck-specs').style.display = 'none';
+        }
+      });
+
+      // 绑定计算按钮事件
+      document.getElementById('calculate-btn').addEventListener('click', function() {
+        const startProvince = startProvinceSelect.value;
+        const startCity = startCitySelect.value;
+        const endProvince = endProvinceSelect.value;
+        const endCity = endCitySelect.value;
+
+        if (!startProvince || !startCity || !endProvince || !endCity) {
+          document.getElementById('result').innerText = '请选择完整的出发地和目的地';
+          return;
+        }
+        if (startProvince === endProvince && startCity === endCity) {
+          document.getElementById('result').innerText = '出发地和目的地不能相同';
+          return;
+        }
+
+        const startCoords = cityData[startProvince][startCity];
+        const endCoords = cityData[endProvince][endCity];
+        calculateDistanceByCoords(
+          startCoords[0], startCoords[1],
+          endCoords[0], endCoords[1],
+          startCity, endCity
+        );
+      });
+    }
+
+    // ==================== 距离计算函数 ====================
+
+    /**
+     * 计算两个城市之间的距离（地图点击方式）
+     * @param {string} cityA - 起始城市
+     * @param {string} cityB - 目标城市
+     */
+    async function calculateDistance(cityA, cityB) {
+      const resultDom = document.getElementById('result');
+      const currentCities = cityData[currentProvince];
+      const [lngA, latA] = currentCities[cityA];
+      const [lngB, latB] = currentCities[cityB];
+
+      // 高德Web服务-驾车路径规划接口
+      const apiUrl = `https://restapi.amap.com/v3/direction/driving?origin=${lngA},${latA}&destination=${lngB},${latB}&key=${WEB_SERVICE_KEY}&output=json&vehicleType=2`;
+
+      try {
+        const response = await fetch(apiUrl);
+        const data = await response.json();
+
+        if (data.status === "1" && data.route.paths.length > 0) {
+          const distanceKm = (data.route.paths[0].distance / 1000).toFixed(1);
+          resultDom.innerText = `${cityA} → ${cityB} 行驶距离：${distanceKm}公里 【数据源：高德】`;
+          lastDistance = distanceKm;
+          // 显示成功消息
+          document.getElementById('success-message').style.display = 'inline';
+          document.getElementById('success-message').onclick = function() {
+            navigator.clipboard.writeText(lastDistance).then(() => {
+              alert('距离数值已复制');
+            }).catch(err => {
+              console.error('复制失败:', err);
+            });
+          };
+          // 添加点击复制功能
+          resultDom.style.cursor = 'pointer';
+          resultDom.onclick = function() {
+            navigator.clipboard.writeText(distanceKm).then(() => {
+              alert('距离数值已复制到剪贴板');
+            }).catch(err => {
+              console.error('复制失败:', err);
+            });
+          };
+          // 绘制路线
+          renderRoute(data.route.paths, cityA, cityB);
+          // 更新报价模块
+          updateQuoteModule();
+          // 自动填入油费计算器的行驶里程
+          document.getElementById('distance-oil').value = distanceKm;
+          // 手动调用计算油费函数
+          calculateOilCost();
+        } else {
+          resultDom.innerText = `查询失败：${data.info || '接口返回异常'}`;
+          resultDom.onclick = null;
+          resultDom.style.cursor = 'default';
+          // 隐藏成功消息
+          document.getElementById('success-message').style.display = 'none';
+        }
+      } catch (err) {
+        resultDom.innerText = `网络错误：${err.message}`;
+        resultDom.onclick = null;
+        resultDom.style.cursor = 'default';
+        // 隐藏成功消息
+        document.getElementById('success-message').style.display = 'none';
+      }
+
+      // 不清除选中状态，保持高亮
+    }
+
+    /**
+     * 计算两个城市之间的距离（选择框方式）
+     * @param {number} lngA - 起始城市经度
+     * @param {number} latA - 起始城市纬度
+     * @param {number} lngB - 目标城市经度
+     * @param {number} latB - 目标城市纬度
+     * @param {string} cityA - 起始城市名称
+     * @param {string} cityB - 目标城市名称
+     */
+    async function calculateDistanceByCoords(lngA, latA, lngB, latB, cityA, cityB) {
+      const resultDom = document.getElementById('result');
+
+      // 高德Web服务-驾车路径规划接口，支持跨省
+      const apiUrl = `https://restapi.amap.com/v3/direction/driving?origin=${lngA},${latA}&destination=${lngB},${latB}&key=${WEB_SERVICE_KEY}&output=json&vehicleType=2`;
+
+      try {
+        const response = await fetch(apiUrl);
+        const data = await response.json();
+
+        if (data.status === "1" && data.route.paths.length > 0) {
+          const distanceKm = (data.route.paths[0].distance / 1000).toFixed(1);
+          resultDom.innerText = `${cityA} → ${cityB} 行驶距离：${distanceKm}公里`;
+          lastDistance = distanceKm;
+          // 显示成功消息
+          document.getElementById('success-message').style.display = 'inline';
+          document.getElementById('success-message').onclick = function() {
+            navigator.clipboard.writeText(lastDistance).then(() => {
+              alert('距离数值已复制');
+            }).catch(err => {
+              console.error('复制失败:', err);
+            });
+          };
+          // 添加点击复制功能
+          resultDom.style.cursor = 'pointer';
+          resultDom.onclick = function() {
+            navigator.clipboard.writeText(distanceKm).then(() => {
+              alert('距离数值已复制到剪贴板');
+            }).catch(err => {
+              console.error('复制失败:', err);
+            });
+          };
+          // 绘制路线
+          renderRoute(data.route.paths, cityA, cityB);
+          // 更新报价模块
+          updateQuoteModule();
+          // 自动填入油费计算器的行驶里程
+          document.getElementById('distance-oil').value = distanceKm;
+          // 手动调用计算油费函数
+          calculateOilCost();
+        } else {
+          resultDom.innerText = `查询失败：${data.info || '接口返回异常'}`;
+          resultDom.onclick = null;
+          resultDom.style.cursor = 'default';
+          // 隐藏成功消息
+          document.getElementById('success-message').style.display = 'none';
+        }
+      } catch (err) {
+        resultDom.innerText = `网络错误：${err.message}`;
+        resultDom.onclick = null;
+        resultDom.style.cursor = 'default';
+        // 隐藏成功消息
+        document.getElementById('success-message').style.display = 'none';
+      }
+    }
+
+    /**
+     * 绘制路线函数
+     * @param {Array} paths - 路线数据
+     * @param {string} startCity - 起始城市名称
+     * @param {string} endCity - 目标城市名称
+     */
+    function renderRoute(paths, startCity, endCity) {
+      // 初始化地图（如果尚未初始化）
+      if (!routeMap) {
+        routeMap = new AMap.Map('route-map', {
+          center: [116.397428, 39.90923], // 默认中心点
+          zoom: 10
+        });
+      }
+
+      // 清除之前的路线
+      routeMap.clearMap();
+
+      // 解析路线数据
+      const path = paths[0].steps.flatMap(step => step.polyline.split(';').map(lnglat => lnglat.split(',').map(Number)));
+
+      // 创建路线实例
+      const polyline = new AMap.Polyline({
+        path: path,
+        strokeColor: '#3366FF', // 经典蓝色路线
+        strokeWeight: 6,
+        strokeOpacity: 0.8,
+        lineJoin: 'round'
+      });
+
+      // 添加到地图
+      polyline.setMap(routeMap);
+
+      // 调整地图视角
+      routeMap.setFitView([polyline]);
+
+      // 添加起点标记 - 绿色旗帜
+      const startMarker = new AMap.Marker({
+        position: path[0],
+        icon: new AMap.Icon({
+          size: new AMap.Size(32, 32),
+          image: 'https://webapi.amap.com/theme/v1.3/markers/n/start.png', // 绿色旗帜图标
+          imageSize: new AMap.Size(25, 32)// 图标大小
+        }),
+        title: `起点：${startCity}` // 显示「起点：XX 市」
+      });
+
+      // 添加终点标记 - 红色旗帜
+      const endMarker = new AMap.Marker({
+        position: path[path.length - 1],
+        icon: new AMap.Icon({
+          size: new AMap.Size(32, 32),
+          image: 'https://webapi.amap.com/theme/v1.3/markers/n/end.png', // 红色旗帜图标
+          imageSize: new AMap.Size(25, 32)
+        }),
+        title: `终点：${endCity}` // 显示「终点：XX 市」
+      });
+
+      startMarker.setMap(routeMap);
+      endMarker.setMap(routeMap);
+    }
+
+    // ==================== 初始化函数 ====================
+
+    /**
+     * 页面初始化函数
+     */
+    function init() {
+      // 显示默认省份地图
+      updateMainMap(currentProvince);
+
+      // 绑定所有事件
+      bindEvents();
+
+      // 窗口大小变化时重绘地图
+      window.addEventListener('resize', function() {
+        mainChart.resize();
+        // 如果路线地图已初始化，也调整其大小
+        if (routeMap) {
+          routeMap.resize();
+        }
+      });
+    }
+
+    // 启动初始化
+    init();
+
+    // ==================== 油费计算器逻辑 ====================
+
+    let oilPriceData = [];
+    let currentOilPrice = 0;
+
+    // 获取油价数据
+    async function fetchOilPrice() {
+      const select = document.getElementById('oil-province');
+      try {
+        const res = await fetch('https://v2.xxapi.cn/api/oilPrice');
+        if (!res.ok) throw new Error('网络请求失败');
+        const result = await res.json();
+        if (result.code !== 200) throw new Error(result.msg || '接口返回错误');
+
+        oilPriceData = Array.isArray(result.data) ? result.data : [];
+        if (oilPriceData.length === 0) throw new Error('无油价数据');
+
+        renderOilProvinces();
+        updateOilPrice();
+
+      } catch (err) {
+        console.error('油价加载失败:', err);
+        document.getElementById('price-output').textContent = '加载失败';
+        document.getElementById('price-output').className = 'error';
+        select.innerHTML = '<option>加载失败</option>';
+      }
+    }
+
+    function renderOilProvinces() {
+      const select = document.getElementById('oil-province');
+      select.innerHTML = '';
+      oilPriceData.forEach(item => {
+        // 至少有一种油品有价格就显示该省
+        if (
+          (typeof item.n92 === 'number' && item.n92 > 0) ||
+          (typeof item.n95 === 'number' && item.n95 > 0) ||
+          (typeof item.n98 === 'number' && item.n98 > 0) ||
+          (typeof item.n0 === 'number' && item.n0 > 0)
+        ) {
+          const opt = document.createElement('option');
+          opt.value = item.regionName;
+          opt.textContent = item.regionName;
+          select.appendChild(opt);
+        }
+      });
+      // 默认选广东
+      if (oilPriceData.some(r => r.regionName === '广东省')) {
+        select.value = '广东省';
+      } else {
+        select.value = oilPriceData[0]?.regionName || '';
+      }
+      updateOilPrice();
+    }
+
+    function getCurrentRegionData() {
+      const province = document.getElementById('oil-province').value;
+      return oilPriceData.find(r => r.regionName === province) || null;
+    }
+
+    function updateOilPrice() {
+      const regionData = getCurrentRegionData();
+      const oilType = document.getElementById('oil-type').value;
+
+      if (regionData && typeof regionData[oilType] === 'number' && regionData[oilType] > 0) {
+        currentOilPrice = regionData[oilType];
+        document.getElementById('price-output').textContent = currentOilPrice.toFixed(2);
+        document.getElementById('price-output').className = '';
+      } else {
+        currentOilPrice = 0;
+        document.getElementById('price-output').textContent = '暂无报价';
+        document.getElementById('price-output').className = 'error';
+      }
+
+      calculateOilCost();
+    }
+
+    function calculateOilCost() {
+      const consumption = parseFloat(document.getElementById('consumption').value) || 0;
+      const distance = parseFloat(document.getElementById('distance-oil').value) || 0;
+
+      if (consumption > 0 && distance > 0 && currentOilPrice > 0) {
+        const liters = (consumption / 100) * distance;
+        const cost = liters * currentOilPrice;
+        document.getElementById('cost-output').textContent = `¥${cost.toFixed(2)}`;
+      } else {
+        document.getElementById('cost-output').textContent = '—';
+      }
+    }
+
+    // 绑定油费计算器事件
+    document.getElementById('oil-province').addEventListener('change', updateOilPrice);
+    document.getElementById('oil-type').addEventListener('change', updateOilPrice);
+    document.getElementById('consumption').addEventListener('input', calculateOilCost);
+    document.getElementById('distance-oil').addEventListener('input', calculateOilCost);
+
+    // 初始化油价
+    fetchOilPrice();
+
+    // ==================== 报价模块逻辑 ====================
+
+    // 更新报价模块数据
+    function updateQuoteModule() {
+      // 更新车型
+      const truckTypeSelect = document.getElementById('truck-type');
+      const selectedTruckOption = truckTypeSelect.selectedOptions[0];
+      if (selectedTruckOption && selectedTruckOption.value) {
+        document.getElementById('quote-truck').value = selectedTruckOption.text;
+      } else {
+        document.getElementById('quote-truck').value = '';
+      }
+
+      // 更新路线（从手动选择板块获取）
+      const startCity = document.getElementById('start-city').value;
+      const endCity = document.getElementById('end-city').value;
+      if (startCity && endCity) {
+        document.getElementById('quote-route').value = `${startCity} → ${endCity}`;
+      } else if (selectedCities.length === 2) {
+        // 兼容地图点击选择
+        document.getElementById('quote-route').value = `${selectedCities[0]} → ${selectedCities[1]}`;
+      } else {
+        document.getElementById('quote-route').value = '';
+      }
+
+      // 更新里程
+      if (lastDistance) {
+        document.getElementById('quote-distance').value = lastDistance;
+      }
+    }
+
+    // 绑定报价提交事件
+    document.getElementById('submit-quote').addEventListener('click', function() {
+      const truck = document.getElementById('quote-truck').value;
+      const route = document.getElementById('quote-route').value;
+      const distance = parseFloat(document.getElementById('quote-distance').value);
+
+      if (!truck) {
+        alert('请选择车型');
+        return;
+      }
+      if (!route) {
+        alert('请选择出发地和目的地');
+        return;
+      }
+      if (!distance || distance <= 0) {
+        alert('请输入有效的行驶里程');
+        return;
+      }
+
+      // 提取起点和终点城市
+      const routeParts = route.split(' → ');
+      const startCity = routeParts[0] || '';
+      const endCity = routeParts[1] || '';
+
+      // 计算价格
+      const price = calculatePrice(truck, distance, startCity, endCity);
+      if (price !== null) {
+        // 在页面上显示预估价格
+        document.getElementById('quote-price-output').textContent = `¥${price}`;
+        // 显示联系人信息弹出框
+        createContactModal(price);
+      } else {
+        alert('无法计算价格，请检查是否漏选');
+      }
+    });
+
+    // 车型与百公里油耗对应关系
+    const truckConsumptionMap = {
+      '四轮小件': '7',
+      '3.8米': '10',
+      '4.2米': '12',
+      '6.8米': '20',
+      '7.6米': '25',
+      '8.2米': '26',
+      '9.6米': '28',
+      '12.5米': '35',
+      '17.5米': '43'
+    };
+
+    // 绑定车型选择事件
+    document.getElementById('truck-type').addEventListener('change', function() {
+      updateQuoteModule();
+      
+      // 自动匹配百公里油耗
+      const selectedOption = this.selectedOptions[0];
+      if (selectedOption && selectedOption.value) {
+        const truckTypeText = selectedOption.text;
+        const consumptionValue = truckConsumptionMap[truckTypeText];
+        if (consumptionValue) {
+          document.getElementById('consumption').value = consumptionValue;
+          // 手动调用计算油费函数
+          calculateOilCost();
+        }
+      }
+    });
+
+    // 绑定城市选择事件（在计算距离后更新）
+    // 在calculateDistance和calculateDistanceByCoords函数中添加updateQuoteModule()调用
+
+    // ==================== 价格计算逻辑 ====================
+
+    // 车型分段计价方案
+    const pricingSchemes = {
+      '4.2': [
+        { maxDistance: 20, price: 240, unit: '元' },
+        { maxDistance: 50, price: 10.8, unit: '元/公里' },
+        { maxDistance: 100, price: 5, unit: '元/公里' },
+        { maxDistance: 500, price: 4, unit: '元/公里' },
+        { maxDistance: 1000, price: 3.4, unit: '元/公里' },
+        { maxDistance: 2000, price: 3, unit: '元/公里' },
+        { maxDistance: Infinity, price: 3.6, unit: '元/公里' }
+      ],
+      '6.8': [
+        { maxDistance: 20, price: 336, unit: '元' },
+        { maxDistance: 50, price: 14.2, unit: '元/公里' },
+        { maxDistance: 100, price: 7.6, unit: '元/公里' },
+        { maxDistance: 500, price: 5, unit: '元/公里' },
+        { maxDistance: 1000, price: 3.6, unit: '元/公里' },
+        { maxDistance: 2000, price: 3.8, unit: '元/公里' },
+        { maxDistance: Infinity, price: 4, unit: '元/公里' }
+      ],
+      '9.6': [
+        { maxDistance: 20, price: 480, unit: '元' },
+        { maxDistance: 50, price: 31, unit: '元/公里' },
+        { maxDistance: 300, price: 9.2, unit: '元/公里' },
+        { maxDistance: 1000, price: 6.3, unit: '元/公里' },
+        { maxDistance: 1500, price: 6.1, unit: '元/公里' },
+        { maxDistance: Infinity, price: 5, unit: '元/公里' }
+      ],
+      '12.5': [
+        { maxDistance: 20, price: 840, unit: '元' },
+        { maxDistance: 50, price: 50, unit: '元/公里' },
+        { maxDistance: 200, price: 12.3, unit: '元/公里' },
+        { maxDistance: 1000, price: 8.5, unit: '元/公里' },
+        { maxDistance: 2000, price: 9.5, unit: '元/公里' },
+        { maxDistance: Infinity, price: 6.5, unit: '元/公里' }
+      ],
+      '17.5': [
+        { maxDistance: 20, price: 1200, unit: '元' },
+        { maxDistance: 50, price: 50, unit: '元/公里' },
+        { maxDistance: 200, price: 18, unit: '元/公里' },
+        { maxDistance: 1000, price: 10, unit: '元/公里' },
+        { maxDistance: 2000, price: 9, unit: '元/公里' },
+        { maxDistance: Infinity, price: 7.5, unit: '元/公里' }
+      ]
+    };
+
+    // 城市等级评估（影响价格系数）
+    const cityLevelCoefficients = {
+      // 一线城市（物流资源丰富，价格较低）
+      '北京': 0.8,
+      '上海': 0.8,
+      '广州': 0.8,
+      '深圳': 0.8,
+      // 新一线城市（物流资源较好，价格适中）
+      '成都': 0.9,
+      '杭州': 0.9,
+      '武汉': 0.9,
+      '西安': 0.9,
+      '南京': 0.9,
+      '重庆': 0.9,
+      '天津': 0.9,
+      '苏州': 0.9,
+      '郑州': 0.9,
+      '长沙': 0.9,
+      '沈阳': 0.9,
+      '青岛': 0.9,
+      '宁波': 0.9,
+      '东莞': 0.9,
+      '无锡': 0.9,
+      // 旅游城市（限行严格，价格较高）
+      '三亚': 1.3,
+      '丽江': 1.2,
+      '大理': 1.2,
+      '厦门': 1.2,
+      '桂林': 1.2,
+      // 默认系数（其他城市）
+      'default': 1.0
+    };
+
+    // 获取城市等级系数
+    function getCityLevelCoefficient(cityName) {
+      return cityLevelCoefficients[cityName] || cityLevelCoefficients['default'];
+    }
+
+    // 计算物流价格
+    function calculatePrice(truckType, distance, startCity, endCity) {
+      // 提取车型信息
+      let modelKey = '';
+      if (truckType.includes('4.2')) {
+        modelKey = '4.2';
+      } else if (truckType.includes('6.8')) {
+        modelKey = '6.8';
+      } else if (truckType.includes('9.6')) {
+        modelKey = '9.6';
+      } else if (truckType.includes('12.5') || truckType.includes('13.5')) {
+        modelKey = '12.5';
+      } else if (truckType.includes('17.5')) {
+        modelKey = '17.5';
+      } else {
+        return null;
+      }
+
+      // 获取计价方案
+      const scheme = pricingSchemes[modelKey];
+      if (!scheme) {
+        return null;
+      }
+
+      // 计算基础价格
+      let basePrice = 0;
+      let remainingDistance = distance;
+
+      for (let i = 0; i < scheme.length; i++) {
+        const tier = scheme[i];
+        if (remainingDistance <= 0) {
+          break;
+        }
+
+        let tierDistance = tier.maxDistance;
+        if (i > 0) {
+          tierDistance -= scheme[i-1].maxDistance;
+        }
+
+        const actualDistance = Math.min(remainingDistance, tierDistance);
+        
+        if (i === 0) {
+          // 起步价
+          basePrice = tier.price;
+        } else {
+          // 分段计价
+          basePrice += actualDistance * tier.price;
+        }
+
+        remainingDistance -= actualDistance;
+      }
+
+      // 计算城市等级系数
+      const startCoeff = getCityLevelCoefficient(startCity);
+      const endCoeff = getCityLevelCoefficient(endCity);
+      const cityCoeff = (startCoeff + endCoeff) / 2;
+
+      // 计算最终价格
+      const finalPrice = basePrice * cityCoeff;
+      return Math.round(finalPrice);
+    }
+
+    // 显示计算公式
+    function showCalculationMethod(modelKey) {
+      const calculationContent = document.getElementById('calculation-content');
+      const calculationDetail = document.getElementById('calculation-detail');
+      
+      if (!modelKey) {
+        calculationDetail.style.display = 'none';
+        return;
+      }
+
+      const scheme = pricingSchemes[modelKey];
+      if (!scheme) {
+        calculationContent.innerHTML = '暂无该车型的计价方案';
+        calculationDetail.style.display = 'block';
+        return;
+      }
+
+      let html = '<table style="width: 100%; border-collapse: collapse; font-size: 12px;">';
+      html += '<tr><th style="border: 1px solid #ccc; padding: 5px; text-align: left;">里程段</th><th style="border: 1px solid #ccc; padding: 5px; text-align: right;">价格</th></tr>';
+      
+      for (let i = 0; i < scheme.length; i++) {
+        const tier = scheme[i];
+        let distanceRange = '';
+        
+        if (i === 0) {
+          distanceRange = `起步价(≤${tier.maxDistance}公里)`;
+        } else if (i === scheme.length - 1) {
+          distanceRange = `>${scheme[i-1].maxDistance}公里`;
+        } else {
+          distanceRange = `${scheme[i-1].maxDistance + 1}-${tier.maxDistance}公里`;
+        }
+        
+        html += `<tr><td style="border: 1px solid #ccc; padding: 5px;">${distanceRange}</td><td style="border: 1px solid #ccc; padding: 5px; text-align: right;">${tier.price} ${tier.unit}</td></tr>`;
+      }
+      
+      html += '</table>';
+      html += '<p style="margin-top: 10px; font-size: 12px;"><strong>价格调整因素：</strong></p>';
+      html += '<ul style="margin: 5px 0; padding-left: 20px; font-size: 12px;">';
+      html += '<li>一线城市（物流资源丰富）：价格 × 0.8</li>';
+      html += '<li>新一线城市（物流资源较好）：价格 × 0.9</li>';
+      html += '<li>旅游城市（限行严格）：价格 × 1.2-1.3</li>';
+      html += '<li>其他城市：价格 × 1.0</li>';
+      html += '</ul>';
+      html += '<p style="margin-top: 10px; font-size: 12px;"><strong>价格计算逻辑：</strong></p>';
+      html += '<ul style="margin: 5px 0; padding-left: 20px; font-size: 12px;">';
+      html += '<li>根据车型选择对应分段计价方案</li>';
+      html += '<li>根据里程计算基础价格</li>';
+      html += '<li>根据起点和终点城市等级调整价格</li>';
+      html += '<li>取起点和终点城市系数的平均值</li>';
+      html += '</ul>';
+      
+      calculationContent.innerHTML = html;
+      calculationDetail.style.display = 'block';
+    }
+
+    // 绑定计算公式查看事件
+    document.getElementById('calculation-method').addEventListener('change', function() {
+      showCalculationMethod(this.value);
+    });
+
+    // ==================== 报价模块逻辑结束 ====================
+
+    // ==================== 油费计算器逻辑结束 ====================
+
+    // ==================== 自定义弹出框逻辑 ====================
+
+    // 创建联系人信息弹出框
+    function createContactModal(price) {
+      // 创建模态框覆盖层
+      const modalOverlay = document.createElement('div');
+      modalOverlay.className = 'modal-overlay';
+      modalOverlay.id = 'contact-modal';
+      
+      // 创建模态框内容
+      modalOverlay.innerHTML = `
+        <div class="modal">
+          <h3>📋 报价要求已提交，我们将与您联系</h3>
+          <div class="form-group">
+            <label for="contact-name">联系人</label>
+            <input type="text" id="contact-name" placeholder="请输入联系人姓名">
+          </div>
+          <div class="form-group">
+            <label for="contact-phone">联系方式</label>
+            <input type="tel" id="contact-phone" placeholder="请输入手机号码">
+          </div>
+          <div class="form-group">
+            <label for="contact-company">公司名称</label>
+            <input type="text" id="contact-company" placeholder="请输入公司名称">
+          </div>
+          <div class="form-group">
+            <label>预估价格</label>
+            <input type="text" value="¥${price}" readonly style="background: #f8f9fa; cursor: not-allowed;">
+          </div>
+          <div class="button-group">
+            <button class="btn-secondary" onclick="closeContactModal()">取消</button>
+            <button class="btn-primary" onclick="submitContactInfo(${price})">提交</button>
+          </div>
+        </div>
+      `;
+      
+      // 添加到文档
+      document.body.appendChild(modalOverlay);
+    }
+
+    // 关闭联系人信息弹出框
+    function closeContactModal() {
+      const modal = document.getElementById('contact-modal');
+      if (modal) {
+        modal.remove();
+      }
+    }
+
+    // 提交联系人信息
+    function submitContactInfo(price) {
+      const name = document.getElementById('contact-name').value;
+      const phone = document.getElementById('contact-phone').value;
+      const company = document.getElementById('contact-company').value;
+      
+      if (!name) {
+        alert('请输入联系人姓名');
+        return;
+      }
+      if (!phone) {
+        alert('请输入联系方式');
+        return;
+      }
+      if (!company) {
+        alert('请输入公司名称');
+        return;
+      }
+      
+      // 模拟提交成功
+      alert(`报价已提交成功！\n联系人：${name}\n联系方式：${phone}\n公司名称：${company}\n预估价格：¥${price}\n我们将尽快与您联系！`);
+      
+      // 关闭弹出框
+      closeContactModal();
+    }
+
+    // ==================== 自定义弹出框逻辑结束 ====================
+
+  </script>
+</body>
+</html>
